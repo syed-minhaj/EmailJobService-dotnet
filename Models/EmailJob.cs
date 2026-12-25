@@ -1,5 +1,7 @@
-
+using Microsoft.EntityFrameworkCore;
 namespace EmailJobService.Models;
+
+[Index(nameof(Status))]
 public class EmailJob
 {
     public Guid Id { get; set; } = Guid.NewGuid();

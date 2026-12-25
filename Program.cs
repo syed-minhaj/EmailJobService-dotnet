@@ -19,8 +19,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<EmailJobReceiver>();
 builder.Services.AddTransient<SmtpEmailSender>();
 
-builder.Services.AddHostedService<EmailWorker>();
-
+//if (builder.Configuration.GetValue("Email:WorkerEnabled", true))
+//{
+    builder.Services.AddHostedService<EmailWorker>();
+//}
 
 
 
