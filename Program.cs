@@ -5,8 +5,10 @@ using EmailJobService.Data;
 using Microsoft.Extensions.Configuration;
 using EmailJobService.Email;
 using EmailJobService.EmailW;
+using EmailJobService.Tw;
+using EmailJobService.Pwe;
 
-var builder = Host.CreateApplicationBuilder(args);
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
@@ -19,22 +21,48 @@ builder.Services.AddTransient<SmtpEmailSender>();
 
 builder.Services.AddHostedService<EmailWorker>();
 
-var host = builder.Build();
 
 
-await host.StartAsync();
 
-using (var scope = host.Services.CreateScope())
-{
-    var receiver = scope.ServiceProvider
-        .GetRequiredService<EmailJobReceiver>();
 
-    await receiver.EnqueueAsync(
-        "ggbbvbb301@gmail.com",
-        "Test Email",
-        "Hello! This email was sent using a .NET background job processor."
+
+var app = builder.Build();
+
+
+
+app.MapPost("/api/addEmail" , async(EmailJobRequest request , EmailJobReceiver receiver) => {
+    
+    if (string.IsNullOrWhiteSpace(request.Recipient) ||
+        string.IsNullOrWhiteSpace(request.Subject) ||
+        string.IsNullOrWhiteSpace(request.Body))
+    {
+        return Results.BadRequest("Recipient, subject and body are required.");
+    }
+
+    var jobId = await receiver.EnqueueAsync(
+        request.Recipient,
+        request.Subject,
+        request.Body
     );
-}
 
-// Keep application running so the worker can process jobs
-await host.WaitForShutdownAsync();
+    return Results.Accepted(
+        $"/api/email-jobs/{jobId}",
+        new
+        {
+            Id = jobId,
+            Status = "Pending",
+            Message = "Email job added to the queue."
+        }
+    );
+
+    
+});
+
+
+app.Run();
+
+public record EmailJobRequest(
+    string Recipient,
+    string Subject,
+    string Body
+);

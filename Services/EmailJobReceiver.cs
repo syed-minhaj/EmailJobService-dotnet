@@ -10,7 +10,7 @@ public class EmailJobReceiver
         _db = db;
     }
 
-    public async Task EnqueueAsync(
+    public async Task<Guid> EnqueueAsync(
         string recipient,
         string subject,
         string body)
@@ -27,5 +27,7 @@ public class EmailJobReceiver
         await _db.SaveChangesAsync();
 
         Console.WriteLine($"Email job queued: {job.Id}");
+
+        return job.Id;
     }
 }
